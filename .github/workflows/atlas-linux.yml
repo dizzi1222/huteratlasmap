@@ -129,6 +129,20 @@ jobs:
       - name: Native-mod scripts tests
         run: cd tests && python3 -m unittest -v test_native_mods
 
+      # SuperMedo 1.9.x fills two DescriptorBufferInfo entries from a braced list
+      # (`buffers[1] = {slot_buffer, 0, ...}`). Against the vulkan-hpp in the pinned nixpkgs
+      # that is an ambiguous overload: it can copy-assign from vk::DescriptorBufferInfo or from
+      # VkDescriptorBufferInfo. Naming the type picks the intended one. No-op once SuperMedo
+      # writes it that way itself (the grep finds nothing and nothing is rewritten).
+      - name: Name the types in vk_indirect_guard's buffer initializers
+        run: |
+          set -euo pipefail
+          f=gpu/shadps4/video_core/renderer_vulkan/vk_indirect_guard.cpp
+          if grep -qE 'buffers\[[12]\] = \{' "$f"; then
+            sed -i -E 's/buffers\[([12])\] = \{/buffers[\1] = vk::DescriptorBufferInfo{/' "$f"
+          fi
+          grep -n 'buffers\[' "$f"
+
       - name: Build the game (bb-probe, libbbgpu.so)
         run: nix-shell shell.nix --run 'BB_IN_NIX_SHELL=1 bash build.sh'
 
