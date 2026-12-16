@@ -23,7 +23,6 @@ import zipfile
 from pathlib import Path
 
 UPSTREAM = "Supermedo/bloodborne_pc"
-LINUX_ASSET = "Bloodborne-Linux-x86_64.AppImage"
 PREFIX = "hunters-atlas-linux-v"
 HERE = Path(__file__).resolve().parent
 # The SuperMedo release the atlas-linux branch itself is built on. The Atlas Linux commits are
@@ -60,10 +59,16 @@ def output(**values) -> None:
 
 
 def latest_linux_upstream() -> dict:
-    releases = [r for r in api(f"repos/{UPSTREAM}/releases?per_page=50")
-                if not r.get("draft") and any(a["name"] == LINUX_ASSET for a in r.get("assets", []))]
+    """The newest published SuperMedo release, with or without a Linux AppImage asset.
+
+    The edition is built from the release's source, so an AppImage asset is not needed.
+    SuperMedo ships some releases with the Linux work in the source only ("no new Linux
+    AppImage this time", 1.9.8.8 and later), and keying on the asset skipped them.
+    If a tag cannot carry the Atlas commits, `prepare` reports it instead of publishing.
+    """
+    releases = [r for r in api(f"repos/{UPSTREAM}/releases?per_page=50") if not r.get("draft")]
     if not releases:
-        raise SystemExit("SuperMedo has no release with a Linux AppImage")
+        raise SystemExit("SuperMedo has no published release")
     return max(releases, key=lambda r: r["published_at"])
 
 
