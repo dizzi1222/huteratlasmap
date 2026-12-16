@@ -129,7 +129,7 @@ jobs:
       - name: Native-mod scripts tests
         run: cd tests && python3 -m unittest -v test_native_mods
 
-      # SuperMedo 1.9.x fills two DescriptorBufferInfo entries from a braced list
+      # SuperMedo 1.9.x fills the DescriptorBufferInfo entries from braced lists
       # (`buffers[1] = {slot_buffer, 0, ...}`). Against the vulkan-hpp in the pinned nixpkgs
       # that is an ambiguous overload: it can copy-assign from vk::DescriptorBufferInfo or from
       # VkDescriptorBufferInfo. Naming the type picks the intended one. No-op once SuperMedo
@@ -138,8 +138,8 @@ jobs:
         run: |
           set -euo pipefail
           f=gpu/shadps4/video_core/renderer_vulkan/vk_indirect_guard.cpp
-          if grep -qE 'buffers\[[12]\] = \{' "$f"; then
-            sed -i -E 's/buffers\[([12])\] = \{/buffers[\1] = vk::DescriptorBufferInfo{/' "$f"
+          if grep -qE 'buffers\[[0-9]+\] = \{' "$f"; then
+            sed -i -E 's/buffers\[([0-9]+)\] = \{/buffers[\1] = vk::DescriptorBufferInfo{/' "$f"
           fi
           grep -n 'buffers\[' "$f"
 
